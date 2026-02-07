@@ -121,3 +121,20 @@ def Fin.succ_equiv_unit (n : ℕ) : Fin (n + 1) ≃ Fin n ⊕ Unit where
           rw [Nat.mod_eq_of_lt hlt] at h
           omega
     | Sum.inr () => by simp
+
+lemma MulAction.stabilizer_fun_const {α : Type*} (ι G : Type*) [Nonempty ι] [Group G]
+    [MulAction G α] (x : α) :
+    MulAction.stabilizer G (fun _ : ι ↦ x) = MulAction.stabilizer G x := by
+  ext g
+  simp [funext_iff]
+
+lemma MulAction.stabilizer_pi {ι : Type*} {α : ι → Type*} (G : Type*) [Group G]
+    [∀ i, MulAction G (α i)] (x : ∀ i, α i) :
+    MulAction.stabilizer G x = ⨅ i, MulAction.stabilizer G (x i) := by
+  ext g
+  simp [funext_iff, Subgroup.mem_iInf]
+
+lemma MulAction.mem_stabilizer_pi {ι : Type*} {α : ι → Type*} {G : Type*} [Group G]
+    [∀ i, MulAction G (α i)] (x : ∀ i, α i) (g : G) :
+    g ∈ MulAction.stabilizer G x ↔ ∀ i, g ∈ MulAction.stabilizer G (x i) := by
+  simp [funext_iff, Subgroup.mem_iInf]

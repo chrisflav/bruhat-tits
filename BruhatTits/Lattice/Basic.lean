@@ -354,6 +354,14 @@ instance : MulAction (GL (Fin 2) K) (BruhatTits.Lattice R) where
     rw [smul_M]
     exact MulAction.mul_smul g h L.M
 
+omit [IsFractionRing R K] in
+lemma embDiagonal_smul_eq_smul (L : Lattice R) (u : Kˣ) :
+    Matrix.GeneralLinearGroup.embDiagonal _ (Fin 2) u • L = u • L := by
+  simp only [Matrix.GeneralLinearGroup.embDiagonal_apply]
+  ext : 1
+  rw [Lattice.smul_M, Matrix.GeneralLinearGroup.diagonal_smul _ _ (by tauto) 1]
+  rfl
+
 variable [IsPrincipalIdealRing R]
 
 /-- Given a lattice, this is an arbitrary choice of a basis. -/

@@ -79,6 +79,22 @@ lemma GL_map_eq {ι : Type*} [DecidableEq ι] [Fintype ι]
     GL.map f g = Matrix.GeneralLinearGroup.map f g :=
   rfl
 
+lemma GL.mem_range_map_iff {f : R →+* S} (hf : Function.Injective f)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (g : GL ι S) :
+    g ∈ Set.range (Matrix.GeneralLinearGroup.map f) ↔
+      (∀ (i j : ι), g i j ∈ Set.range f) ∧
+        ↑g.det⁻¹ ∈ Set.range f := by
+  refine ⟨fun ⟨k, hk⟩ ↦ hk ▸ by simp [Matrix.GeneralLinearGroup.map_det], fun ⟨h1, ⟨u, hu⟩⟩ ↦ ?_⟩
+  choose r hr using h1
+  refine ⟨.mk'' r ?_, by ext; simp [Matrix.GeneralLinearGroup.mk'', Matrix.nonsingInvUnit, hr]⟩
+  rw [isUnit_iff_exists_inv]
+  use u
+  apply hf
+  simp only [_root_.map_mul, RingHom.map_det, RingHom.mapMatrix_apply, _root_.map_one]
+  rw [hu]
+  convert (Matrix.GeneralLinearGroup.det g).val_inv using 2
+  congr; ext; simp [hr]
+
 variable {K : Type*} [CommRing K] (R : Subring K)
 
 /-- Coerce matrices over `R` to matrices over `K`. -/

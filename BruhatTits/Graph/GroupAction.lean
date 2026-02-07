@@ -14,16 +14,21 @@ In this file we equip the Bruhat-Tits graph with group actions of `GL₂(K)` and
 # Main results
 
 - `MulAction.IsPretransitive (GL (Fin 2) K) (Vertices R)` : We show that `GL₂(K)` acts transitively
-on the vertices.
+  on the vertices.
 - `GraphAction (GL (Fin 2) K) (BTgraph (R:= R))` : The group `GL₂(K)` acts on `BTgraph`.
 - `stabilizer_mk_standard_eq_sup` : The stabilizer of the standard vertex of the `GL₂(K)`-action
-is `Kˣ * GL₂(R)`.
+  is `Kˣ * GL₂(R)`.
+- `stabilizer_fun_mk_ntwist₂_eq_sup_comap_upperTriangularSubgroup`: The pointwise stabilizer of
+  `GL₂(K)` of the standard segment `⟦v₀⟧ - ⟦v₁⟧ - ... - ⟦vₙ⟧` is the subgroup `Kˣ * Tₙ` where `Tₙ` is
+  the subgroup of `GL₂(R)` that is upper triangular modulo `ϖ ^ n`.
 
 -/
 
 -- Let R be a discrete valuation ring and K its field of fractions
 variable {K : Type*} [Field K]
 variable {R : Subring K}
+
+local notation "v" => ValuationRing.valuation R K
 
 namespace BruhatTits
 
@@ -228,47 +233,265 @@ lemma stabilizer_standard_eq_range_map_subtype :
   · rintro ⟨k, rfl⟩
     rw [map_subtype_smul_standard_eq_standard]
 
+/-- The stabilizer of any lattice `g • Lattice.standard R`
+is the conjugate `g GL₂(R) g⁻¹`. -/
+lemma stabilizer_smul_standard_eq_map_conj_subtype_range (g : GL (Fin 2) K) :
+    MulAction.stabilizer (GL (Fin 2) K) (g • Lattice.standard R) =
+      Subgroup.map (MulEquiv.toMonoidHom (MulAut.conj g))
+        (Matrix.GeneralLinearGroup.map R.subtype).range := by
+  rw [MulAction.stabilizer_smul_eq_stabilizer_map_conj, stabilizer_standard_eq_range_map_subtype]
+
+lemma Lattice.valuation_det_eq_one_of_mem_stabilizer (L : Lattice R) (g : GL (Fin 2) K)
+      (hg : g ∈ MulAction.stabilizer _ L) :
+    v g.det = 1 := by
+  obtain ⟨h, rfl⟩ := MulAction.exists_smul_eq (GL (Fin 2) K) (Lattice.standard R) L
+  rw [stabilizer_smul_standard_eq_map_conj_subtype_range] at hg
+  obtain ⟨k, ⟨k, rfl⟩, rfl⟩ := hg
+  simp only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_coe, MulAut.conj_apply, map_mul, map_inv,
+    mul_inv_cancel_comm, Matrix.GeneralLinearGroup.val_det_apply,
+    Matrix.GeneralLinearGroup.val_map_apply, Subring.coe_subtype, Subring.coe_det]
+  rw [← valuation_eq_one_iff]
+  exact Matrix.isUnits_det_units k
+
+lemma _root_.Matrix.GL.mem_range_map_iff {R K : Type*} [CommRing R]
+    [CommRing K] (f : R →+* K) (hf : Function.Injective f)
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : GL ι K) :
+    g ∈ Set.range (Matrix.GeneralLinearGroup.map f) ↔
+      (∀ (i j : ι), g i j ∈ Set.range f) ∧
+        ↑g.det⁻¹ ∈ Set.range f := by
+  refine ⟨fun ⟨k, hk⟩ ↦ hk ▸ by simp [Matrix.GeneralLinearGroup.map_det], fun ⟨h1, ⟨u, hu⟩⟩ ↦ ?_⟩
+  choose r hr using h1
+  refine ⟨.mk'' r ?_, by ext; simp [Matrix.GeneralLinearGroup.mk'', Matrix.nonsingInvUnit, hr]⟩
+  rw [isUnit_iff_exists_inv]
+  use u
+  apply hf
+  simp only [map_mul, RingHom.map_det, RingHom.mapMatrix_apply, map_one]
+  rw [hu]
+  convert (Matrix.GeneralLinearGroup.det g).val_inv using 2
+  congr; ext; simp [hr]
+
+lemma mem_stabilizer_twist_iff_mem {ϖ : R} (hϖ : Irreducible ϖ) (g : GL (Fin 2) R)
+    (f : Fin 2 → ℤ) :
+    (g : GL (Fin 2) K) ∈ MulAction.stabilizer (GL (Fin 2) K)
+      (((Pi.basisFun K (Fin 2)).twist hϖ f).toLattice (R := R)) ↔
+    ϖ.val ^ (f 1 - f 0) * g 0 1 ∈ R ∧
+      ϖ.val ^ (f 0 - f 1) * g 1 0 ∈ R := by
+  rw [← cartanDiag_smul_standard, stabilizer_smul_standard_eq_map_conj_subtype_range]
+  refine ⟨fun ⟨_, ⟨k, rfl⟩, hk⟩ ↦ ?_, ?_⟩
+  · have hk := congr($(hk).val)
+    dsimp [- MulAut.conj_apply] at hk
+    rw [← Matrix.ext_iff] at hk
+    have hne : ϖ.val ≠ 0 := by simp [hϖ.ne_zero]
+    refine ⟨?_, ?_⟩
+    · have := hk 0 1
+      simp only [Fin.isValue, conj_cartanDiag_zero_one, Matrix.GeneralLinearGroup.map_apply,
+        Subring.subtype_apply, Matrix.map_apply] at this
+      norm_cast at this
+      rw [← this, zpow_sub₀ hne, zpow_sub₀ hne]
+      ring_nf; field_simp [zpow_ne_zero]
+    · have := hk 1 0
+      simp only [Fin.isValue, conj_cartanDiag_one_zero, Matrix.GeneralLinearGroup.map_apply,
+        Subring.subtype_apply, Matrix.map_apply] at this
+      norm_cast at this
+      rw [← this, zpow_sub₀ hne, zpow_sub₀ hne]
+      ring_nf; field_simp [zpow_ne_zero]
+  · intro ⟨h1, h2⟩
+    let k : GL (Fin 2) K := MulAut.conj (cartanDiag ϖ hϖ f)⁻¹ g
+    refine ⟨k, ?_, ?_⟩
+    · dsimp [k, - MulAut.conj_apply]
+      rw [cartanDiag_inv]
+      rw [Matrix.GL.mem_range_map_iff R.subtype R.subtype_injective]
+      refine ⟨fun i j ↦ ?_, ?_⟩
+      · fin_cases i <;> fin_cases j
+        · simp [- MulAut.conj_apply]
+        · simpa [- MulAut.conj_apply, ← sub_eq_neg_add]
+        · simpa [- MulAut.conj_apply, ← sub_eq_neg_add]
+        · simp [- MulAut.conj_apply]
+      · have : ((g.val).det.val)⁻¹ = g.det.inv.val := by
+          change g.det.val.val⁻¹ = (Units.map R.subtype g.det⁻¹).val
+          simp [map_inv]
+        simp [this]
+    · dsimp [k, - MulAut.conj_apply]
+      rw [map_inv, MulAut.inv_def, MulEquiv.apply_symm_apply]
+
+/--
+`g` in `GL₂(K)` stabilizes `(ϖ ^ n • e₀, ϖ ^ m • e₁)` if and only if `g` is of the form
+```
+      a           ϖ ^ (n - m) * b
+ϖ ^ (m - n) * c         d
+```
+for some `(a b, c d)` in `GL₂(R)`.
+-/
+lemma mem_stabilizer_twist_iff_exists {ϖ : R} (hϖ : Irreducible ϖ) (g : GL (Fin 2) K)
+    (f : Fin 2 → ℤ) :
+    g ∈ MulAction.stabilizer (GL (Fin 2) K)
+      (((Pi.basisFun K (Fin 2)).twist hϖ f).toLattice (R := R)) ↔
+    ∃ (k : GL (Fin 2) R),
+      g 0 0 = k 0 0 ∧
+      g 1 1 = k 1 1 ∧
+      g 1 0 = ϖ ^ (f 1 - f 0) * k 1 0 ∧
+      g 0 1 = ϖ ^ (f 0 - f 1) * k 0 1 := by
+  rw [← cartanDiag_smul_standard, stabilizer_smul_standard_eq_map_conj_subtype_range]
+  refine ⟨?_, ?_⟩
+  · rintro ⟨-, ⟨k, rfl⟩, rfl⟩
+    use k
+    simp [-MulAut.conj_apply]
+  · rintro ⟨k, hk⟩
+    use k, ⟨k, rfl⟩
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp_all [-MulAut.conj_apply]
+
+/-- `g` in `GL₂(R)` is in the stabilizer of `(e₀, ϖ ^ n • e₁)` if and only if
+`g 1 0 ≡ 0 (mod ϖ ^ n)`. -/
+lemma mem_stabilizer_ntwist₂_iff_mem_span {ϖ : R} (hϖ : Irreducible ϖ) (n : ℕ) (g : GL (Fin 2) R) :
+    (g : GL (Fin 2) K) ∈ MulAction.stabilizer (GL (Fin 2) K)
+      (((Pi.basisFun K (Fin 2)).ntwist₂ hϖ 0 n).toLattice (R := R)) ↔
+    g 1 0 ∈ Ideal.span {ϖ ^ n} := by
+  rw [Basis.ntwist₂, Basis.twist₂, mem_stabilizer_twist_iff_mem]
+  simp only [CharP.cast_eq_zero, sub_zero, zpow_natCast, Fin.isValue, zero_sub, zpow_neg]
+  refine ⟨fun ⟨_, h⟩ ↦ ?_, fun h ↦ ⟨?_, ?_⟩⟩
+  · have : g 1 0 = ϖ ^ n * ⟨_, h⟩ := by ext; field_simp [zpow_ne_zero, hϖ.ne_zero]
+    rw [this]
+    apply Ideal.mul_mem_right
+    exact Ideal.mem_span_singleton_self (ϖ ^ n)
+  · exact R.mul_mem (R.pow_mem ϖ.2 _) (g 0 1).2
+  · rw [Ideal.mem_span_singleton] at h
+    obtain ⟨a, ha⟩ := h
+    field_simp [ha, zpow_ne_zero, hϖ.ne_zero]
+
+open Matrix GeneralLinearGroup in
+/--
+The pointwise stabilizer of the chain of lattices `L₀ - L₁ - ... - Lₙ` where `Lᵢ = (e₀, ϖ ^ n • eᵢ)`
+is the subgroup of matrices in `GL₂(R)` that are upper triangular modulo `ϖ ^ n`.
+-/
+lemma stabilizer_fun_ntwist₂_eq_sup_comap_upperTriangularSubgroup {ϖ : R} (hϖ : Irreducible ϖ)
+    (n : ℕ) :
+    MulAction.stabilizer (GL (Fin 2) K)
+      (fun k : Fin (n + 1) ↦ ((Pi.basisFun K (Fin 2)).ntwist₂ hϖ 0 k).toLattice (R := R)) =
+    ((upperTriangularSubgroup _ _).comap
+      (map (Ideal.Quotient.mk (.span {ϖ ^ n})))).map (map R.subtype) := by
+  ext g
+  simp_rw [MulAction.mem_stabilizer_pi]
+  refine ⟨fun hg ↦ ?_, fun ⟨k, hk, heq⟩ ↦ ?_⟩
+  · have h0 := hg 0
+    dsimp at h0
+    rw [Basis.ntwist₂_zero_zero, ← Lattice.standard,
+      stabilizer_standard_eq_range_map_subtype] at h0
+    obtain ⟨k, rfl⟩ := h0
+    refine ⟨k, ?_, rfl⟩
+    have hn := hg n
+    erw [mem_stabilizer_ntwist₂_iff_mem_span] at hn
+    dsimp
+    simp only [Set.mem_preimage, SetLike.mem_coe, mem_upperTriangularSubgroup_iff,
+      val_map_apply, BlockTriangular.fin_two_iff, Fin.isValue, map_apply]
+    simp only [Fin.natCast_eq_last, Fin.val_last, Fin.isValue] at hn
+    rwa [← RingHom.mem_ker, Ideal.mk_ker]
+  · subst heq
+    dsimp at hk
+    simp only [Set.mem_preimage, SetLike.mem_coe, mem_upperTriangularSubgroup_iff,
+      val_map_apply, BlockTriangular.fin_two_iff, Fin.isValue, map_apply] at hk
+    rw [← RingHom.mem_ker, Ideal.mk_ker] at hk
+    intro i
+    erw [mem_stabilizer_ntwist₂_iff_mem_span]
+    have : Ideal.span {ϖ ^ n} ≤ Ideal.span {ϖ ^ i.val} := by
+      rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, Ideal.mem_span_singleton]
+      exact pow_dvd_pow ϖ (by omega)
+    exact this hk
+
+open Matrix GeneralLinearGroup in
+/--
+The pointwise stabilizer of the `GL₂(K)`-action on a family of vertices `{⟦Lᵢ⟧}ᵢ` is `Kˣ * Stab({Lᵢ})`.
+We express the stabilizer of `{⟦Lᵢ⟧}ᵢ` as the stabilizer of the function `i ↦ ⟦Lᵢ⟧`. Here `GL₂(K)`
+acts pointwise on pi types.
+-/
+lemma stabilizer_fun_mk_eq_sup {ι : Type*} (L : ι → Lattice R) :
+    MulAction.stabilizer (GL (Fin 2) K) (fun i ↦ Vertices.mk (L i)) =
+      (embDiagonal K (Fin 2)).range ⊔
+        MulAction.stabilizer (GL (Fin 2) K) L := by
+  refine le_antisymm ?_ ?_
+  · intro g hg
+    have (i : ι) : ∃ (u : Kˣ), (g * embDiagonal _ _ u) • L i = L i := by
+      simp only [MulAction.mem_stabilizer_iff] at hg
+      rw [funext_iff] at hg
+      replace hg : ⟦g • L i⟧ = ⟦L i⟧ := hg i
+      rw [Quotient.eq] at hg
+      obtain ⟨u, hu⟩ := hg
+      use u
+      rwa [← (isMulCentral_embDiagonal u).comm, MulAction.mul_smul,
+        Lattice.embDiagonal_smul_eq_smul]
+    choose u hu using this
+    have hval (i : ι) : v ((g * (embDiagonal K (Fin 2)) (u i))).det = 1 :=
+      (L i).valuation_det_eq_one_of_mem_stabilizer _ (hu i)
+    simp only [embDiagonal_apply, map_mul, Units.val_mul, val_det_apply, «GL».val_diagonal,
+      det_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_fin, map_pow] at hval
+    obtain (h | ⟨⟨i⟩⟩) := isEmpty_or_nonempty ι
+    · apply Subgroup.mem_sup_right
+      ext i : 1
+      exact h.elim i
+    · have : g = (embDiagonal K (Fin 2) (u i))⁻¹ * (g * embDiagonal K (Fin 2) (u i)) := by
+        rw [← mul_assoc, IsMulCentral.right_comm, inv_mul_cancel, one_mul]
+        exact Matrix.GL.isMulCentral_diagonal _
+      rw [this]
+      refine Subgroup.mul_mem_sup (Subgroup.inv_mem _ ?_) ?_
+      · use u i
+      · ext j : 1
+        rw [← hu, MulAction.mul_smul, MulAction.mul_smul, Lattice.embDiagonal_smul_eq_smul,
+          Pi.smul_apply, Pi.smul_apply, Lattice.embDiagonal_smul_eq_smul]
+        have hval : v (u i) = v (u j) := by
+          have := hval i
+          rw [← hval j] at this
+          rwa [mul_right_inj', pow_left_inj₀] at this
+          · simp
+          · simp
+          · simp
+          · simpa using det_ne_zero g
+        rw [valuation_eq_iff] at hval
+        obtain ⟨a, ha⟩ := hval
+        have : u i = u j * Units.map R.subtype a := by ext; simp [← ha, mul_comm]
+        rw [this, MulAction.mul_smul, unit_smul_eq]
+  · rw [sup_le_iff]
+    refine ⟨?_, fun x (h : x • L = L) ↦ ?_⟩
+    · rintro - ⟨u, rfl⟩
+      ext i
+      show ⟦_⟧ = _
+      rw [Lattice.embDiagonal_smul_eq_smul, Quotient.eq]
+      exact Lattice.smul_isSimilar _ _ _
+    · rw [MulAction.mem_stabilizer_iff]
+      simp_rw [funext_iff, Pi.smul_apply] at h
+      ext i
+      show ⟦_⟧ = _
+      rw [h i]
+
+open Matrix GeneralLinearGroup in
+/-- The stabilizer of the `GL₂(K)`-action on a vertex `⟦L⟧` is `Kˣ * Stab(L)`. -/
+lemma stabilizer_mk_eq_sup (L : Lattice R) :
+    MulAction.stabilizer (GL (Fin 2) K) (Vertices.mk L) =
+      (embDiagonal K (Fin 2)).range ⊔ MulAction.stabilizer (GL (Fin 2) K) L := by
+  rw [← MulAction.stabilizer_fun_const Unit, ← MulAction.stabilizer_fun_const Unit _ L,
+    stabilizer_fun_mk_eq_sup]
+
 open Pointwise in
 /-- The stabilizer of the `GL₂(K)`-action on the standard vertex is `Kˣ * GL₂(R)`. -/
 lemma stabilizer_mk_standard_eq_sup :
     MulAction.stabilizer (GL (Fin 2) K) (Vertices.mk <| Lattice.standard R) =
       (Matrix.GeneralLinearGroup.embDiagonal K (Fin 2)).range ⊔
         (Matrix.GeneralLinearGroup.map (n := Fin 2) R.subtype).range := by
-  apply le_antisymm
-  · intro g (hg : ⟦g • Lattice.standard R⟧ = ⟦Lattice.standard R⟧)
-    simp only [Quotient.eq] at hg
-    obtain ⟨u, hu⟩ := hg
-    have (L : Lattice R) : u • L = Matrix.GeneralLinearGroup.embDiagonal _ (Fin 2) u • L := by
-      simp only [Matrix.GeneralLinearGroup.embDiagonal_apply]
-      ext : 1
-      rw [Lattice.smul_M, Matrix.GeneralLinearGroup.diagonal_smul _ _ _ 1]
-      rfl
-      tauto
-    rw [this, ← mul_smul] at hu
-    have : ((Matrix.GeneralLinearGroup.embDiagonal K (Fin 2)) u * g) ∈ MulAction.stabilizer
-        (GL (Fin 2) K) (Lattice.standard R) := hu
-    rw [stabilizer_standard_eq_range_map_subtype] at this
-    obtain ⟨a, ha⟩ := this
-    have : g = ((Matrix.GeneralLinearGroup.embDiagonal K (Fin 2)) u)⁻¹ *
-        (Matrix.GeneralLinearGroup.map R.subtype) a := by simp [ha]
-    rw [this]
-    apply Subgroup.mul_mem_sup
-    apply Subgroup.inv_mem
-    use u
-    use a
-  · rw [sup_le_iff]
-    constructor
-    · rintro - ⟨u, rfl⟩
-      simp only [Matrix.GeneralLinearGroup.embDiagonal_apply, MulAction.mem_stabilizer_iff]
-      show ⟦_⟧ = _
-      have : (Matrix.GL.diagonal fun x : Fin 2 ↦ u) • Lattice.standard R = u • Lattice.standard R := by
-        ext : 1
-        rw [Lattice.smul_M, Matrix.GeneralLinearGroup.diagonal_smul _ _ _ 1]
-        rfl
-        tauto
-      simp only [this, Quotient.eq]
-      apply Lattice.smul_isSimilar
-    · rintro - ⟨a, rfl⟩
-      simp only [MulAction.mem_stabilizer_iff]
-      show ⟦_⟧ = _
-      rw [map_subtype_smul_standard_eq_standard]
+  rw [stabilizer_mk_eq_sup, stabilizer_standard_eq_range_map_subtype]
+
+open Matrix GeneralLinearGroup in
+/--
+The pointwise stabilizer of `GL₂(K)` of the standard segment `v₀ - v₁ - ... - vₙ`
+is the subgroup `Kˣ * Tₙ` where `Tₙ` is the subgroup of `GL₂(R)` that is upper triangular
+modulo `ϖ ^ n`. Here the vertex `vᵢ` is the image of the lattice `(e₀, ϖ ^ i • e₁)`.
+In particular, this shows that the stabilizer of the edge `v₀ - v₁` is `Kˣ * T₂`.
+-/
+lemma stabilizer_fun_mk_ntwist₂_eq_sup_comap_upperTriangularSubgroup {ϖ : R} (hϖ : Irreducible ϖ)
+    (n : ℕ) :
+    MulAction.stabilizer (GL (Fin 2) K)
+      (fun k : Fin (n + 1) ↦
+        Vertices.mk <| ((Pi.basisFun K (Fin 2)).ntwist₂ hϖ 0 k).toLattice (R := R)) =
+    (embDiagonal K (Fin 2)).range ⊔
+      ((upperTriangularSubgroup _ _).comap
+        (map (Ideal.Quotient.mk (.span {ϖ ^ n})))).map (map R.subtype) := by
+  rw [stabilizer_fun_mk_eq_sup, stabilizer_fun_ntwist₂_eq_sup_comap_upperTriangularSubgroup hϖ]

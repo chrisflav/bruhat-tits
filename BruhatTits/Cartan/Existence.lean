@@ -671,6 +671,34 @@ lemma cartanDiag_zero {k : ℕ} {ϖ : R} (hϖ : Irreducible ϖ) :
   ext
   simp
 
+omit [ValuationRing ↥R] [IsFractionRing (↥R) K] in
+@[simp]
+lemma conj_cartanDiag_zero_zero {ϖ : R} (hϖ : Irreducible ϖ) (g : GL (Fin 2) K) (f : Fin 2 → ℤ) :
+    MulAut.conj (cartanDiag ϖ hϖ f) g 0 0 = g 0 0 := by
+  rw [cartanDiag, Matrix.GL.conj_diagonal_apply]
+  field_simp [zpow_ne_zero, hϖ.ne_zero]
+
+omit [ValuationRing ↥R] [IsFractionRing (↥R) K] in
+@[simp]
+lemma conj_cartanDiag_one_one {ϖ : R} (hϖ : Irreducible ϖ) (g : GL (Fin 2) K) (f : Fin 2 → ℤ) :
+    MulAut.conj (cartanDiag ϖ hϖ f) g 1 1 = g 1 1 := by
+  rw [cartanDiag, Matrix.GL.conj_diagonal_apply]
+  field_simp [zpow_ne_zero, hϖ.ne_zero]
+
+omit [ValuationRing ↥R] [IsFractionRing (↥R) K] in
+@[simp]
+lemma conj_cartanDiag_one_zero {ϖ : R} (hϖ : Irreducible ϖ) (g : GL (Fin 2) K) (f : Fin 2 → ℤ) :
+    MulAut.conj (cartanDiag ϖ hϖ f) g 1 0 = ϖ.val ^ (f 1 - f 0) * g 1 0 := by
+  rw [cartanDiag, Matrix.GL.conj_diagonal_apply, zpow_sub₀] <;>
+    field_simp [zpow_ne_zero, hϖ.ne_zero]
+
+omit [ValuationRing ↥R] [IsFractionRing (↥R) K] in
+@[simp]
+lemma conj_cartanDiag_zero_one {ϖ : R} (hϖ : Irreducible ϖ) (g : GL (Fin 2) K) (f : Fin 2 → ℤ) :
+    MulAut.conj (cartanDiag ϖ hϖ f) g 0 1 = ϖ.val ^ (f 0 - f 1) * g 0 1 := by
+  rw [cartanDiag, Matrix.GL.conj_diagonal_apply, zpow_sub₀] <;>
+    field_simp [zpow_ne_zero, hϖ.ne_zero]
+
 /--
 Existence part of cartan decomposition: If `R` is a discrete valuation ring with
 uniformizer `ϖ` and `g` an invertible matrix over `K`, then there exist invertible matrices `k₁` and

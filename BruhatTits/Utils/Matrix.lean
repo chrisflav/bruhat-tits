@@ -9,6 +9,7 @@ import Mathlib.LinearAlgebra.Matrix.Transvection
 import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.LinearAlgebra.Matrix.IsDiag
 import Mathlib.LinearAlgebra.Matrix.Swap
+import Mathlib.LinearAlgebra.Matrix.Block
 
 open BigOperators
 namespace Matrix
@@ -351,6 +352,28 @@ def GL.reindex (e : n ≃ m) (g : GL n R) : GL m R where
   val_inv := by simp
   inv_val := by simp
 
+lemma GL.conj_diagonal_apply {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (d : ι → Rˣ) (g : GL ι R) (i j : ι) :
+    MulAut.conj (Matrix.GL.diagonal d) g i j = (d i) * (d j)⁻¹ * g i j := by
+  have heq : Ring.inverse (fun j ↦ (d j).val) = fun j ↦ (d j).inv := by
+    let u : (ι → R)ˣ := .mkOfMulEqOne (fun j ↦ d j) (fun j ↦ (d j).inv) ?_
+    · exact Ring.inverse_unit u
+    · ext; simp
+  simp only [MulAut.conj_apply, Units.val_mul, Matrix.GL.val_diagonal, Matrix.coe_units_inv]
+  rw [Matrix.inv_diagonal, Matrix.mul_diagonal, Matrix.diagonal_mul, heq]
+  field_simp
+
+lemma GL.isMulCentral_diagonal {R : Type*} [CommRing R]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (a : Rˣ) :
+    IsMulCentral (Matrix.GL.diagonal fun _ : ι ↦ a) := by
+  rw [isMulCentral_iff]
+  refine ⟨fun g ↦ ?_, fun g h ↦ ?_, fun g h ↦ ?_, fun g h ↦ ?_⟩
+  · ext i j
+    simp [mul_comm]
+  · rw [mul_assoc]
+  · rw [mul_assoc]
+  · rw [mul_assoc]
+
 namespace GeneralLinearGroup
 
 lemma det_ne_zero [Nontrivial R] (g : GL n R) : g.val.det ≠ 0 :=
@@ -538,8 +561,44 @@ def embDiagonal (R ι : Type*) [CommRing R] [Fintype ι] [DecidableEq ι] :
     ext i j
     by_cases h : i = j <;> simp [h]
 
+lemma isMulCentral_embDiagonal {R : Type*} [CommRing R] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (u : Rˣ) :
+    IsMulCentral (Matrix.GeneralLinearGroup.embDiagonal R ι u) :=
+  Matrix.GL.isMulCentral_diagonal u
+
 end GeneralLinearGroup
 
 end GeneralLinearGroup
+
+section UpperTriangular
+
+/-- The subgroup of `GL(ι, R)` consisting of upper triangular matrices
+  (wrt. to the ordering on ι). -/
+def GeneralLinearGroup.upperTriangularSubgroup (R : Type*) [CommRing R]
+    (ι : Type*) [Fintype ι] [DecidableEq ι] [LinearOrder ι] :
+    Subgroup (GL ι R) where
+  carrier := { g | g.val.BlockTriangular id }
+  mul_mem' {x y} hx hy := hx.mul hy
+  one_mem' := Matrix.blockTriangular_one
+  inv_mem' {x} hx := by
+    letI : Invertible x.val := ⟨x.inv, x.4, x.3⟩
+    convert Matrix.blockTriangular_inv_of_blockTriangular hx
+    simp
+
+@[simp]
+lemma GeneralLinearGroup.mem_upperTriangularSubgroup_iff (R : Type*) [CommRing R] (ι : Type*)
+    [Fintype ι] [DecidableEq ι] [LinearOrder ι] (g : GL ι R) :
+    g ∈ GeneralLinearGroup.upperTriangularSubgroup R ι ↔
+      g.val.BlockTriangular id :=
+  .rfl
+
+@[simp]
+lemma BlockTriangular.fin_two_iff {R : Type*} [Zero R] (M : Matrix (Fin 2) (Fin 2) R) :
+    M.BlockTriangular id ↔ M 1 0 = 0 := by
+  simp [Matrix.BlockTriangular]
+  refine ⟨fun h ↦ h (by omega), fun h i j hij ↦ ?_⟩
+  fin_cases i <;> fin_cases j <;> simp_all
+
+end UpperTriangular
 
 end Matrix
