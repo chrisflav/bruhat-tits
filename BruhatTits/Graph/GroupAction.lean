@@ -19,7 +19,7 @@ In this file we equip the Bruhat-Tits graph with group actions of `GL₂(K)` and
 - `stabilizer_mk_standard_eq_sup` : The stabilizer of the standard vertex of the `GL₂(K)`-action
   is `Kˣ * GL₂(R)`.
 - `stabilizer_fun_mk_ntwist₂_eq_sup_comap_upperTriangularSubgroup`: The pointwise stabilizer of
-  `GL₂(K)` of the standard segment `⟦v₀⟧ - ⟦v₁⟧ - ... - ⟦vₙ⟧` is the subgroup `Kˣ * Tₙ` where `Tₙ` is
+  `GL₂(K)` of the segment `⟦v₀⟧ - ⟦v₁⟧ - ... - ⟦vₙ⟧` is the subgroup `Kˣ * Iₙ` where `Iₙ` is
   the subgroup of `GL₂(R)` that is upper triangular modulo `ϖ ^ n`.
 
 -/
@@ -364,6 +364,8 @@ open Matrix GeneralLinearGroup in
 /--
 The pointwise stabilizer of the chain of lattices `L₀ - L₁ - ... - Lₙ` where `Lᵢ = (e₀, ϖ ^ n • eᵢ)`
 is the subgroup of matrices in `GL₂(R)` that are upper triangular modulo `ϖ ^ n`.
+We express the stabilizer of the chain as the stabilizer of the function `i ↦ Lᵢ`. Here `GL₂(K)`
+acts pointwise on pi types.
 -/
 lemma stabilizer_fun_ntwist₂_eq_sup_comap_upperTriangularSubgroup {ϖ : R} (hϖ : Irreducible ϖ)
     (n : ℕ) :
@@ -481,10 +483,10 @@ lemma stabilizer_mk_standard_eq_sup :
 
 open Matrix GeneralLinearGroup in
 /--
-The pointwise stabilizer of `GL₂(K)` of the standard segment `v₀ - v₁ - ... - vₙ`
-is the subgroup `Kˣ * Tₙ` where `Tₙ` is the subgroup of `GL₂(R)` that is upper triangular
+The pointwise stabilizer of `GL₂(K)` of the segment `v₀ - v₁ - ... - vₙ` is the subgroup
+`Kˣ * Iₙ` where `Iₙ` is the subgroup of `GL₂(R)` that is upper triangular
 modulo `ϖ ^ n`. Here the vertex `vᵢ` is the image of the lattice `(e₀, ϖ ^ i • e₁)`.
-In particular, this shows that the stabilizer of the edge `v₀ - v₁` is `Kˣ * T₂`.
+In particular, this shows that the stabilizer of the edge `v₀ - v₁` is `Kˣ * I₁`.
 -/
 lemma stabilizer_fun_mk_ntwist₂_eq_sup_comap_upperTriangularSubgroup {ϖ : R} (hϖ : Irreducible ϖ)
     (n : ℕ) :
